@@ -1,0 +1,38 @@
+{
+  "name": "pi-roam-tap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Opt-in local request traces for Pi Roam, readable by claude-tap",
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.11.0"
+  },
+  "scripts": {
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "test:full-roam": "node --import @earendil-works/pi-roam/v1/testing/register --test test/full-roam.integration.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12",
+    "@earendil-works/pi-roam": "1.11.0"
+  },
+  "files": [
+    "plugin.json",
+    "plugin.ts",
+    "contract.ts",
+    "server.ts",
+    "worker.ts",
+    "src",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "exports": {
+    "./contract": "./contract.ts"
+  },
+  "license": "MIT"
+}

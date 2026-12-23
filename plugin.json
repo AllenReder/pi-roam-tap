@@ -1,0 +1,6 @@
+{
+  "name": "allen.roamtap",
+  "version": "0.1.0",
+  "title": "Pi Roam Tap",
+  "description": "Opt-in local model request traces for cache and context debugging. No proxy or network exporter."
+}
