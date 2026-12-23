@@ -1,0 +1,76 @@
+name: Full Roam backend validation
+on:
+  push:
+    branches: [ci/full-roam]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.15.1'
+          cache: npm
+      - name: Install pinned dependencies
+        id: install
+        run: npm ci --ignore-scripts
+      - name: Typecheck and plugin manifest
+        run: |
+          npm run check
+          ./node_modules/.bin/pi-roam plugin check .
+      - name: Unit, regression and real worker-facet tests
+        run: npm test
+      - name: Full Roam server integration (mock model, no credentials)
+        run: npm run test:full-roam
+      - name: Standalone server CLI and native plugin installation smoke
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          dir="$(mktemp -d "${RUNNER_TEMP}/roam-standalone.XXXXXX")"
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/pi-roam"
+          trace_dir="$dir/traces"
+          python3 - "$dir" "$trace_dir" <<'PY'
+          import json, pathlib, sys
+          (pathlib.Path(sys.argv[1]) / "allen.roamtap.json").write_text(json.dumps({"enabled": True, "directory": sys.argv[2]}))
+          PY
+          port="$(python3 - <<'PY'
+          import socket
+          with socket.socket() as s:
+              s.bind(("127.0.0.1",0))
+              print(s.getsockname()[1])
+          PY
+          )"
+          "$cli" server --dir "$dir" --port "$port" > "$dir/server.log" 2>&1 &
+          pid=$!
+          cleanup() {
+            "$cli" stop --dir "$dir" >/dev/null 2>&1 || true
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 "http://127.0.0.1:$port/" -o /dev/null; then ready=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          if [[ "$ready" != 1 ]]; then
+            echo "Roam standalone failed to serve HTTP on loopback."
+            grep -Ei 'error|failed|not owned|EPERM|EACCES|listen|cannot' "$dir/server.log" | grep -Eiv 'token|sign.in|secret|https?://' | head -40 || true
+            exit 1
+          fi
+          echo "Roam standalone HTTP ready."
+          "$cli" status --dir "$dir"
+          "$cli" plugin install "$GITHUB_WORKSPACE" --dir "$dir" --yes
+          "$cli" plugin list --dir "$dir" --json > "$dir/plugins.json"
+          grep -q 'allen.roamtap' "$dir/plugins.json"
+          "$cli" config check --dir "$dir"
+          echo "Standalone Roam server, plugin install/list and config check passed."
