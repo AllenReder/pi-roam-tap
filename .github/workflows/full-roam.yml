@@ -70,7 +70,7 @@ jobs:
           fi
           echo "Roam standalone HTTP ready."
           "$cli" status --dir "$dir"
-          stage="$(mktemp -d \"${RUNNER_TEMP}/roamtap-package.XXXXXX\")"
+          stage="$(mktemp -d "${RUNNER_TEMP}/roamtap-package.XXXXXX")"
           npm pack --ignore-scripts --pack-destination "$stage" >/dev/null
           tar -xzf "$stage/pi-roam-tap-0.1.0.tgz" -C "$stage"
           "$cli" plugin install "$stage/package" --dir "$dir" --yes
