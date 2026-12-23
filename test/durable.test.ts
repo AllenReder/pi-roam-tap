@@ -10,6 +10,7 @@ import { createModels, createProvider, createRegistry, defineTool, defineExtensi
 import { testPlugin, ids } from "@earendil-works/pi-roam/v1/testing";
 import { HarnessPlugins } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TapSettings } from "../contract.ts";
+import { stagePlugin } from "./stage.ts";
 
 test("built Roam worker facet and real Durable generation hooks capture Pi AI payloads against loopback SSE fixture", { timeout: 20000 }, async t => {
   const received: unknown[] = [];
@@ -44,7 +45,7 @@ test("built Roam worker facet and real Durable generation hooks capture Pi AI pa
   const registry = createRegistry();
   registry.install(defineExtension({ name: "fixture.tool", tools: [defineTool({ name: "fixture_lookup", description: "Return a harmless fixture", parameters: obj({}), execute: async () => ({ output: [{ type: "text", text: "fixture tool result" }] }) })] }));
   const stub = defineFacet(host => { host.serve(TapSettings, () => ({ config: constant({ enabled: true, directory: rootDir, sessionId: "" }) }), { admit: () => constant(allow({})) }); });
-  const worker = await testPlugin(".", { kind: "worker", session: ids.session("fixture-session"), server: [{ name: "test.stub", facet: stub }] }, context);
+  const worker = await testPlugin(await stagePlugin(t), { kind: "worker", session: ids.session("fixture-session"), server: [{ name: "test.stub", facet: stub }] }, context);
   const extensions = worker.contributions(HarnessPlugins).flatMap(entry => entry.value);
   assert.equal(extensions.length, 1);
   for (const extension of extensions) registry.install(extension);

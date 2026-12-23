@@ -27,6 +27,7 @@ jobs:
       - name: Unit, regression and real worker-facet tests
         run: npm test
       - name: Full Roam server integration (mock model, no credentials)
+        if: ${{ always() && steps.install.outcome == 'success' }}
         run: npm run test:full-roam
       - name: Standalone server CLI and native plugin installation smoke
         if: ${{ always() && steps.install.outcome == 'success' }}
@@ -69,7 +70,10 @@ jobs:
           fi
           echo "Roam standalone HTTP ready."
           "$cli" status --dir "$dir"
-          "$cli" plugin install "$GITHUB_WORKSPACE" --dir "$dir" --yes
+          stage="$(mktemp -d \"${RUNNER_TEMP}/roamtap-package.XXXXXX\")"
+          npm pack --ignore-scripts --pack-destination "$stage" >/dev/null
+          tar -xzf "$stage/pi-roam-tap-0.1.0.tgz" -C "$stage"
+          "$cli" plugin install "$stage/package" --dir "$dir" --yes
           "$cli" plugin list --dir "$dir" --json > "$dir/plugins.json"
           grep -q 'allen.roamtap' "$dir/plugins.json"
           "$cli" config check --dir "$dir"

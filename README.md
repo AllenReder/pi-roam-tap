@@ -12,6 +12,8 @@ pi-roam plugin install ./pi-roam-tap --yes
 pi-roam paths
 ```
 
+Install from a clean source folder without `node_modules` (Roam refuses a folder containing its bundled plugin roots). To install a development checkout after `npm ci`, run `npm pack --ignore-scripts`, extract the resulting archive into a separate directory, and install its `package/` folder instead.
+
 Use the **config directory** printed by `pi-roam paths`. Create `allen.roamtap.json` there with private permissions, containing:
 
 ```json
